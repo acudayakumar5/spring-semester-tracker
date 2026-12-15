@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Spring Tracker" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Spring 2027 Weekly Goal Tracker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #263349;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dim: rgba(56, 189, 248, 0.15);
+      --green: #22c55e;
+      --green-dim: rgba(34, 197, 94, 0.16);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.16);
+      --purple: #a855f7;
+      --purple-dim: rgba(168, 85, 247, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: env(safe-area-inset-top) 14px env(safe-area-inset-bottom) 14px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 18px 0 48px 0;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-block p {
+      margin: 3px 0 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .week-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+    }
+
+    .week-nav button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      font-size: 1rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .week-nav button:hover:not(:disabled) {
+      background: var(--card-hover);
+      border-color: var(--accent);
+    }
+
+    .week-nav button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .week-display {
+      text-align: center;
+      min-width: 150px;
+    }
+
+    .week-display .week-num {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .week-display .week-str {
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .stat-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .bucket-header {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 16px 2px 6px 2px;
+    }
+
+    .bucket-header:first-child {
+      margin-top: 2px;
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      transition: border-color 0.15s ease;
+    }
+
+    .task-card.done {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: linear-gradient(180deg, rgba(34, 197, 94, 0.06), var(--card));
+    }
+
+    .task-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .check-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 2px solid var(--muted);
+      background: transparent;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .task-card.done .check-btn {
+      background: var(--green);
+      border-color: var(--green);
+    }
+
+    .task-info h3 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 5px;
+      background: #0f172a;
+      border-radius: 999px;
+      margin-top: 9px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .task-card.done .progress-fill {
+      background: var(--green);
+    }
+
+    .badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .badge-overtime {
+      background: var(--green-dim);
+      color: var(--green);
+    }
+
+    .badge-bank {
+      background: var(--amber-dim);
+      color: var(--amber);
+    }
+
+    .badge-covered {
+      background: var(--purple-dim);
+      color: #d8b4fe;
+    }
+
+    .task-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .quick-btn {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .quick-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .hours-input-wrap {
+      display: flex;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      gap: 4px;
+    }
+
+    .hours-input-wrap input {
+      width: 48px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: right;
+      outline: none;
+    }
+
+    .hours-input-wrap span {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .bank-banner {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--amber-dim);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+    }
+
+    .bank-banner strong {
+      color: #fcd34d;
+    }
+
+    .redeem-btn {
+      background: var(--amber);
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .master-wrap {
+      overflow-x: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    th, td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background: var(--card);
+      z-index: 1;
+      font-weight: 600;
+    }
+
+    .cell-dot {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      line-height: 20px;
+      border-radius: 5px;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .dot-empty { background: #0f172a; color: var(--muted); }
+    .dot-partial { background: var(--accent-dim); color: var(--accent); }
+    .dot-done { background: var(--green-dim); color: var(--green); }
+    .dot-extra { background: var(--green); color: #0f172a; }
+    .dot-banked { background: var(--purple-dim); color: #d8b4fe; }
+
+    .baseline-card {
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 16px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .baseline-card strong {
+      color: var(--text);
+    }
+
+    .footer-tools {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .tool-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 560px) {
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-block">
+        <h1>Spring 2027 Weekly Goal Tracker</h1>
+        <p>59.75h/wk Active Goals &bull; 76.75h Fixed Baselines &bull; 31.50h (4.5h/day) Free Time</p>
+      </div>
+      <div class="week-nav">
+        <button id="prevWeekBtn" title="Previous Week">&larr;</button>
+        <div class="week-display">
+          <div class="week-num" id="weekLabel">WEEK 1 OF 18</div>
+          <div class="week-str" id="weekDatesLabel">Jan 4 – Jan 10</div>
+        </div>
+        <button id="nextWeekBtn" title="Next Week">&rarr;</button>
+      </div>
+    </header>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">This Week's Goals</div>
+        <div class="stat-value" id="weekHoursStat">0.0 / 59.75h</div>
+        <div class="stat-sub" id="weekTasksStat">0 of 21 goals hit</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Banked Surplus</div>
+        <div class="stat-value" style="color: var(--amber);" id="totalBankStat">0.0h</div>
+        <div class="stat-sub">Rollover hours available</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Semester Cumulative</div>
+        <div class="stat-value" style="color: var(--green);" id="cumulHoursStat">0.0 / 1075.5h</div>
+        <div class="stat-sub" id="cumulPctStat">0% of 18-week target</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabWeek">Weekly Goals (21)</button>
+      <button class="tab-btn" id="tabMaster">18-Week Semester Log</button>
+    </div>
+
+    <div id="weekView" class="task-list"></div>
+
+    <div id="masterView" class="master-wrap hidden">
+      <table id="masterTable"></table>
+    </div>
+
+    <div class="baseline-card">
+      <strong>Fixed Weekly Baselines (76.75h/wk):</strong> Sleep (49.00h @ 7h/night) &bull; Meals & Hygiene (14.00h @ 2h/day) &bull; UNC Classes (13.75h: Tue 5.0h, Wed 2.92h, Thu 5.83h)<br>
+      <strong>Unallocated Free Time Buffer:</strong> <strong>31.50h/wk</strong> (exact <strong>4.50h/day</strong> for girlfriend, calls, daily prayer & chill) &rarr; Total = <strong>168.00h/wk</strong>
+    </div>
+
+    <div class="footer-tools">
+      <span id="saveStatus">Saved automatically on this device</span>
+      <div class="tool-btns">
+        <button class="quick-btn" id="jumpCurrentWeekBtn">Jump to Current Week</button>
+        <button class="quick-btn" id="exportBtn">Export JSON</button>
+        <button class="quick-btn" id="importBtn">Import JSON</button>
+        <input type="file" id="importFile" accept=".json" class="hidden" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TASKS = [
+      // Bucket 1: Academics, Quant, Career & Research (31.50h/wk)
+      { id: "study", name: "All Class Study (UNC + CPCC)", target: 14.50, bucket: "Academics, Quant, Career & Research (31.50h/wk)" },
+      { id: "adv_math", name: "Advanced Math & Quant Theory", target: 4.00, bucket: "Academics, Quant, Career & Research (31.50h/wk)" },
+      { id: "finance_clubs", name: "Finance Clubs & Prep (PMT / CHF / Velocity)", target: 3.00, bucket: "Academics, Quant, Career & Research (31.50h/wk)" },
+      { id: "cs_coding", name: "CS & Quant Coding", target: 3.00, bucket: "Academics, Quant, Career & Research (31.50h/wk)" },
+      { id: "research", name: "Research (Faculty / Independent)", target: 3.00, bucket: "Academics, Quant, Career & Research (31.50h/wk)" },
+      { id: "quant_projects", name: "Quant Projects", target: 2.00, bucket: "Academics, Quant, Career & Research (31.50h/wk)" },
+      { id: "internships", name: "Finding & Applying Internships", target: 2.00, bucket: "Academics, Quant, Career & Research (31.50h/wk)" },
+
+      // Bucket 2: Service, Leadership & Life Admin (9.00h/wk)
+      { id: "social_impact", name: "Social Impact / Volunteering", target: 6.00, bucket: "Service, Leadership & Life Admin (9.00h/wk)" },
+      { id: "sangam", name: "SANGAM Leadership", target: 2.00, bucket: "Service, Leadership & Life Admin (9.00h/wk)" },
+      { id: "errands", name: "Errands / Life Admin", target: 1.00, bucket: "Service, Leadership & Life Admin (9.00h/wk)" },
+
+      // Bucket 3: Health, Fitness & Games (11.25h/wk)
+      { id: "gym", name: "Gym Workouts", target: 4.00, bucket: "Health, Fitness & Games (11.25h/wk)" },
+      { id: "chess", name: "Chess", target: 2.75, bucket: "Health, Fitness & Games (11.25h/wk)" },
+      { id: "minecraft", name: "Minecraft", target: 2.50, bucket: "Health, Fitness & Games (11.25h/wk)" },
+      { id: "basketball", name: "Basketball / Activity", target: 2.00, bucket: "Health, Fitness & Games (11.25h/wk)" },
+
+      // Bucket 4: Creative, Writing & Reading (8.00h/wk)
+      { id: "music", name: "Music (Performance & Practice)", target: 2.00, bucket: "Creative, Writing & Reading (8.00h/wk)" },
+      { id: "read_novel", name: "Reading a Novel", target: 1.50, bucket: "Creative, Writing & Reading (8.00h/wk)" },
+      { id: "write_script", name: "Writing: Script / Screenplay", target: 1.00, bucket: "Creative, Writing & Reading (8.00h/wk)" },
+      { id: "write_novel", name: "Writing: Novel / Book", target: 1.00, bucket: "Creative, Writing & Reading (8.00h/wk)" },
+      { id: "visual_art", name: "Visual Art", target: 1.00, bucket: "Creative, Writing & Reading (8.00h/wk)" },
+      { id: "read_religious", name: "Reading (Religious & Personal)", target: 1.00, bucket: "Creative, Writing & Reading (8.00h/wk)" },
+      { id: "songwriting", name: "Songwriting", target: 0.50, bucket: "Creative, Writing & Reading (8.00h/wk)" }
+    ];
+
+    // Week 1 starts Monday, Jan 4, 2027 (Spring classes begin Wed, Jan 6, 2027) through Week 18 (May 9, 2027)
+    const START_MONDAY = new Date(2027, 0, 4);
+    const TOTAL_WEEKS = 18;
+    const STORAGE_KEY = "spring_2027_weekly_tracker_v1";
+
+    function generateWeeks() {
+      const list = [];
+      for (let i = 0; i < TOTAL_WEEKS; i++) {
+        const start = new Date(START_MONDAY);
+        start.setDate(START_MONDAY.getDate() + i * 7);
+        const end = new Date(start);
+        end.setDate(start.getDate() + 6);
+
+        const yyyy = start.getFullYear();
+        const mm = String(start.getMonth() + 1).padStart(2, "0");
+        const dd = String(start.getDate()).padStart(2, "0");
+
+        const startStr = start.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        const endStr = end.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+        list.push({
+          index: i,
+          id: `W${String(i + 1).padStart(2, "0")}_${yyyy}-${mm}-${dd}`,
+          startObj: start,
+          endObj: end,
+          label: `${startStr} – ${endStr}`,
+          short: `W${i + 1}`
+        });
+      }
+      return list;
+    }
+
+    const WEEKS = generateWeeks();
+
+    function getDefaultWeekIndex() {
+      const now = new Date();
+      for (let i = 0; i < WEEKS.length; i++) {
+        const endPlusOne = new Date(WEEKS[i].endObj);
+        endPlusOne.setDate(endPlusOne.getDate() + 1);
+        if (now >= WEEKS[i].startObj && now < endPlusOne) return i;
+      }
+      if (now < WEEKS[0].startObj) return 0;
+      return TOTAL_WEEKS - 1;
+    }
+
+    let state = loadState();
+    let currentWeekIndex = getDefaultWeekIndex();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.logs === "object") return parsed;
+        }
+      } catch (e) {}
+      return { logs: {} };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const el = document.getElementById("saveStatus");
+        const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        el.textContent = `Saved locally (${nowStr})`;
+      } catch (e) {
+        document.getElementById("saveStatus").textContent = "Storage warning: please export backup";
+      }
+    }
+
+    function getEntry(weekId, taskId) {
+      if (!state.logs[weekId]) state.logs[weekId] = {};
+      if (!state.logs[weekId][taskId]) {
+        state.logs[weekId][taskId] = { actual: 0, bankedUsed: 0 };
+      }
+      return state.logs[weekId][taskId];
+    }
+
+    function getAvailableBankBeforeWeek(taskId, weekIndex) {
+      const task = TASKS.find(t => t.id === taskId);
+      let bank = 0;
+      for (let i = 0; i < weekIndex; i++) {
+        const entry = getEntry(WEEKS[i].id, taskId);
+        const surplus = Math.max(0, entry.actual - task.target);
+        bank += surplus - (entry.bankedUsed || 0);
+      }
+      return Math.max(0, Number(bank.toFixed(2)));
+    }
+
+    function getTotalBankAcrossAllWeeks(taskId) {
+      const task = TASKS.find(t => t.id === taskId);
+      let bank = 0;
+      for (let i = 0; i < TOTAL_WEEKS; i++) {
+        const entry = getEntry(WEEKS[i].id, taskId);
+        const surplus = Math.max(0, entry.actual - task.target);
+        bank += surplus - (entry.bankedUsed || 0);
+      }
+      return Math.max(0, Number(bank.toFixed(2)));
+    }
+
+    function render() {
+      const currentWeek = WEEKS[currentWeekIndex];
+      document.getElementById("weekLabel").textContent = `WEEK ${currentWeekIndex + 1} OF ${TOTAL_WEEKS}`;
+      document.getElementById("weekDatesLabel").textContent = currentWeek.label;
+      document.getElementById("prevWeekBtn").disabled = currentWeekIndex === 0;
+      document.getElementById("nextWeekBtn").disabled = currentWeekIndex === TOTAL_WEEKS - 1;
+
+      const listEl = document.getElementById("weekView");
+      listEl.innerHTML = "";
+
+      let weekEffectiveHours = 0;
+      let weekTargetHours = 0;
+      let completedCount = 0;
+      let lastBucket = "";
+
+      TASKS.forEach(task => {
+        if (task.bucket !== lastBucket) {
+          lastBucket = task.bucket;
+          const bh = document.createElement("div");
+          bh.className = "bucket-header";
+          bh.textContent = task.bucket;
+          listEl.appendChild(bh);
+        }
+
+        weekTargetHours += task.target;
+        const entry = getEntry(currentWeek.id, task.id);
+        const effectiveWeek = Number((entry.actual + (entry.bankedUsed || 0)).toFixed(2));
+        const isDone = effectiveWeek >= task.target;
+        if (isDone) completedCount++;
+        weekEffectiveHours += effectiveWeek;
+
+        const pct = Math.min(100, Math.round((effectiveWeek / task.target) * 100));
+        const overtimeWeek = Math.max(0, Number((entry.actual - task.target).toFixed(2)));
+        const availableBank = getAvailableBankBeforeWeek(task.id, currentWeekIndex);
+
+        const card = document.createElement("div");
+        card.className = `task-card ${isDone ? "done" : ""}`;
+
+        let badgesHtml = `<span>Target: <strong>${task.target.toFixed(2).replace(/\.00$/, '.0')}h/wk</strong> (${pct}%)</span>`;
+        if (overtimeWeek > 0) {
+          badgesHtml += `<span class="badge badge-overtime">+${overtimeWeek}h Banked</span>`;
+        }
+        if ((entry.bankedUsed || 0) > 0) {
+          badgesHtml += `<span class="badge badge-covered">Used ${entry.bankedUsed}h banked</span>`;
+        } else if (availableBank > 0 && !isDone) {
+          badgesHtml += `<span class="badge badge-bank">${availableBank}h banked earlier</span>`;
+        }
+
+        let bankBannerHtml = "";
+        if (!isDone && availableBank > 0) {
+          const needed = Number((task.target - effectiveWeek).toFixed(2));
+          const canApply = Math.min(availableBank, needed);
+          bankBannerHtml = `
+            <div class="bank-banner">
+              <div>
+                <strong>Surplus available!</strong> You have <strong>${availableBank}h</strong> banked from earlier weeks.
+              </div>
+              <button class="redeem-btn" data-action="redeem" data-id="${task.id}" data-amount="${canApply}">
+                Apply ${canApply}h Banked
+              </button>
+            </div>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="task-main">
+            <div class="task-left">
+              <button class="check-btn" data-action="toggle" data-id="${task.id}" title="Toggle weekly goal">
+                ${isDone ? "✓" : ""}
+              </button>
+              <div class="task-info">
+                <h3>${task.name}</h3>
+                <div class="task-meta">${badgesHtml}</div>
+              </div>
+            </div>
+            <div class="task-controls">
+              <button class="quick-btn" data-action="add" data-id="${task.id}" data-delta="0.5">+0.5h</button>
+              <button class="quick-btn" data-action="add" data-id="${task.id}" data-delta="1.0">+1.0h</button>
+              <div class="hours-input-wrap" title="Actual hours logged this week">
+                <input type="number" step="0.25" min="0" max="168" value="${entry.actual}" data-action="input" data-id="${task.id}" />
+                <span>hrs</span>
+              </div>
+            </div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width: ${pct}%;"></div></div>
+          ${bankBannerHtml}
+        `;
+
+        listEl.appendChild(card);
+      });
+
+      document.getElementById("weekHoursStat").textContent = `${weekEffectiveHours.toFixed(2)} / ${weekTargetHours.toFixed(2)}h`;
+      document.getElementById("weekTasksStat").textContent = `${completedCount} of ${TASKS.length} weekly goals hit`;
+
+      let totalBank = 0;
+      let totalActual18 = 0;
+      const totalTarget18 = TASKS.reduce((acc, t) => acc + t.target * TOTAL_WEEKS, 0);
+
+      TASKS.forEach(task => {
+        totalBank += getTotalBankAcrossAllWeeks(task.id);
+        for (let i = 0; i < TOTAL_WEEKS; i++) {
+          totalActual18 += getEntry(WEEKS[i].id, task.id).actual;
+        }
+      });
+
+      document.getElementById("totalBankStat").textContent = `${totalBank.toFixed(1)}h`;
+      document.getElementById("cumulHoursStat").textContent = `${totalActual18.toFixed(1)} / ${totalTarget18.toFixed(1)}h`;
+      const semPct = Math.min(100, Math.round((totalActual18 / totalTarget18) * 100));
+      document.getElementById("cumulPctStat").textContent = `${semPct}% of 18-week semester target`;
+
+      renderMasterTable();
+    }
+
+    function renderMasterTable() {
+      const table = document.getElementById("masterTable");
+      let thead = `<thead><tr><th>Weekly Goal</th><th>Actual / 18w</th><th>Bank</th>`;
+      WEEKS.forEach((w, idx) => {
+        thead += `<th style="${idx === currentWeekIndex ? 'color: var(--accent);' : ''}" title="${w.label}">${w.short}</th>`;
+      });
+      thead += `</tr></thead>`;
+
+      let tbody = `<tbody>`;
+      TASKS.forEach(task => {
+        let taskActualSum = 0;
+        WEEKS.forEach(w => {
+          taskActualSum += getEntry(w.id, task.id).actual;
+        });
+        const target18 = task.target * TOTAL_WEEKS;
+        const bankLeft = getTotalBankAcrossAllWeeks(task.id);
+
+        tbody += `<tr>
+          <td>${task.name}</td>
+          <td><strong>${taskActualSum.toFixed(1)}</strong> / ${target18.toFixed(1)}h</td>
+          <td style="color: ${bankLeft > 0 ? 'var(--amber)' : 'var(--muted)'};">${bankLeft > 0 ? '+' + bankLeft + 'h' : '0h'}</td>`;
+
+        WEEKS.forEach(w => {
+          const entry = getEntry(w.id, task.id);
+          const eff = entry.actual + (entry.bankedUsed || 0);
+          let cls = "dot-empty";
+          let sym = "·";
+          if (entry.actual > task.target) {
+            cls = "dot-extra";
+            sym = "+";
+          } else if (entry.actual >= task.target) {
+            cls = "dot-done";
+            sym = "✓";
+          } else if ((entry.bankedUsed || 0) > 0 && eff >= task.target) {
+            cls = "dot-banked";
+            sym = "B";
+          } else if (entry.actual > 0) {
+            cls = "dot-partial";
+            sym = "~";
+          }
+          tbody += `<td><span class="cell-dot ${cls}" title="${w.short} (${w.label}): ${entry.actual}h actual, ${entry.bankedUsed || 0}h banked">${sym}</span></td>`;
+        });
+
+        tbody += `</tr>`;
+      });
+      tbody += `</tbody>`;
+      table.innerHTML = thead + tbody;
+    }
+
+    document.getElementById("weekView").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const taskId = btn.dataset.id;
+      const task = TASKS.find(t => t.id === taskId);
+      const weekId = WEEKS[currentWeekIndex].id;
+      const entry = getEntry(weekId, taskId);
+
+      if (action === "toggle") {
+        const eff = entry.actual + (entry.bankedUsed || 0);
+        if (eff >= task.target) {
+          entry.actual = 0;
+          entry.bankedUsed = 0;
+        } else {
+          entry.actual = task.target;
+          entry.bankedUsed = 0;
+        }
+      } else if (action === "add") {
+        const delta = parseFloat(btn.dataset.delta);
+        entry.actual = Number((entry.actual + delta).toFixed(2));
+      } else if (action === "redeem") {
+        const amt = parseFloat(btn.dataset.amount);
+        entry.bankedUsed = Number(((entry.bankedUsed || 0) + amt).toFixed(2));
+      }
+
+      saveState();
+      render();
+    });
+
+    document.getElementById("weekView").addEventListener("change", (e) => {
+      const input = e.target.closest("input[data-action='input']");
+      if (!input) return;
+      const taskId = input.dataset.id;
+      const weekId = WEEKS[currentWeekIndex].id;
+      const entry = getEntry(weekId, taskId);
+      const val = Math.max(0, parseFloat(input.value) || 0);
+      entry.actual = Number(val.toFixed(2));
+      saveState();
+      render();
+    });
+
+    document.getElementById("prevWeekBtn").addEventListener("click", () => {
+      if (currentWeekIndex > 0) {
+        currentWeekIndex--;
+        render();
+      }
+    });
+
+    document.getElementById("nextWeekBtn").addEventListener("click", () => {
+      if (currentWeekIndex < TOTAL_WEEKS - 1) {
+        currentWeekIndex++;
+        render();
+      }
+    });
+
+    document.getElementById("jumpCurrentWeekBtn").addEventListener("click", () => {
+      currentWeekIndex = getDefaultWeekIndex();
+      render();
+    });
+
+    document.getElementById("tabWeek").addEventListener("click", () => {
+      document.getElementById("tabWeek").classList.add("active");
+      document.getElementById("tabMaster").classList.remove("active");
+      document.getElementById("weekView").classList.remove("hidden");
+      document.getElementById("masterView").classList.add("hidden");
+    });
+
+    document.getElementById("tabMaster").addEventListener("click", () => {
+      document.getElementById("tabMaster").classList.add("active");
+      document.getElementById("tabWeek").classList.remove("active");
+      document.getElementById("masterView").classList.remove("hidden");
+      document.getElementById("weekView").classList.add("hidden");
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `spring_2027_weekly_tracker_${WEEKS[currentWeekIndex].id}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (parsed && typeof parsed.logs === "object") {
+            state = parsed;
+            saveState();
+            render();
+            alert("Backup restored successfully!");
+          }
+        } catch (err) {
+          alert("Invalid JSON backup file.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    render();
+  </script>
+</body>
+</html>
